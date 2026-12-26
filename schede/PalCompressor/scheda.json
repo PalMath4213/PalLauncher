@@ -1,12 +1,12 @@
 {
-  "nome": "Video Compressor",
+  "nome": "PalCompressor",
   "tipo": "app",
   "breve": "Rimpicciolisce i video per Discord e WhatsApp",
   "descrizione": "Porta i video sotto il limite che scegli: 20, 50 o 500 MB per Discord, 64 MB per WhatsApp, oppure una misura tua. Risoluzione e fotogrammi si abbassano solo se serve.\n\nPuoi trascinare più video insieme. Gli originali non vengono mai modificati.",
   "logo": "logo.png",
   "immagini": ["1.png"],
   "pacchetti": [
-    { "sistema": "linux", "forma": "appimage", "file": "Video-Compressor-x86_64.AppImage" },
-    { "sistema": "windows", "forma": "exe", "file": "Video-Compressor.exe" }
+    { "sistema": "linux", "forma": "appimage", "file": "PalCompressor-x86_64.AppImage" },
+    { "sistema": "windows", "forma": "exe", "file": "PalCompressor.exe" }
   ]
 }
