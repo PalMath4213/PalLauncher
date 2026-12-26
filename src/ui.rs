@@ -129,10 +129,10 @@ fn condizione(s: &Stato, v: &Voce) -> Condizione {
         Condizione::Aperta
     } else if s.installate.contains_key(&v.repo) {
         if s.nuova(v).is_some() { Condizione::DaAggiornare } else { Condizione::Installata }
-    } else if !v.scheda.web.is_empty() {
-        Condizione::Web
     } else if sistema::scegli(v).is_some() {
         Condizione::Scaricabile
+    } else if !v.scheda.web.is_empty() {
+        Condizione::Web // solo dove non c'è un pacchetto con la sua finestra
     } else if v.uscite.is_empty() && s.catalogo.quando == 0 {
         Condizione::Sconosciuta // mai arrivati a GitHub
     } else {
@@ -318,7 +318,7 @@ impl Ui {
         match (mia, &nuova) {
             (Some(i), Some(n)) => info.push(format!("hai la {}, è uscita la {n}", i.versione)),
             (Some(i), None) if !i.versione.is_empty() => info.push(format!("versione {}", i.versione)),
-            (None, _) if !v.scheda.web.is_empty() => info.push("si apre nel browser, sempre aggiornato".into()),
+            (None, _) if c == Condizione::Web => info.push("si apre nel browser, sempre aggiornato".into()),
             (None, _) => info.extend(v.ultima().map(|u| format!("versione {}", u.versione()))),
             _ => {}
         }

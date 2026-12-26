@@ -19,11 +19,11 @@ The interface is in Italian.
 
 | System | File | How |
 |---|---|---|
-| Bazzite, Fedora, any Linux with Flatpak | `PalLauncher-1.0.0.flatpak` | `flatpak install --user PalLauncher-1.0.0.flatpak` |
-| Debian 12+, Ubuntu 24.04+, Mint 22+ | `pallauncher_1.0.0_amd64.deb` | `sudo apt install ./pallauncher_1.0.0_amd64.deb` |
-| Other Linux | `PalLauncher-1.0.0-linux-x86_64.zip` | extract it and run `./install.sh` |
-| Windows 10/11 (experimental) | `PalLauncher-1.0.0-setup.exe` | double-click |
-| Android 8+, 64-bit (experimental) | `PalLauncher-1.0.0.apk` | open it on the phone and allow the installation |
+| Bazzite, Fedora, any Linux with Flatpak | `PalLauncher-1.0.1.flatpak` | `flatpak install --user PalLauncher-1.0.1.flatpak` |
+| Debian 12+, Ubuntu 24.04+, Mint 22+ | `pallauncher_1.0.1_amd64.deb` | `sudo apt install ./pallauncher_1.0.1_amd64.deb` |
+| Other Linux | `PalLauncher-1.0.1-linux-x86_64.zip` | extract it and run `./install.sh` |
+| Windows 10/11 (experimental) | `PalLauncher-1.0.1-setup.exe` | double-click |
+| Android 8+, 64-bit (experimental) | `PalLauncher-1.0.1.apk` | open it on the phone and allow the installation |
 
 All files are on the [Releases](../../releases/latest) page. The two `update` files are for the launcher itself: you
 don't need to download them.
@@ -35,8 +35,8 @@ don't need to download them.
 ### From the terminal
 
 ```bash
-curl -fLO https://github.com/PalMath4213/PalLauncher/releases/download/v1.0.0/PalLauncher-1.0.0.flatpak
-flatpak install --user ./PalLauncher-1.0.0.flatpak
+curl -fLO https://github.com/PalMath4213/PalLauncher/releases/download/v1.0.1/PalLauncher-1.0.1.flatpak
+flatpak install --user ./PalLauncher-1.0.1.flatpak
 flatpak run org.pallauncher.PalLauncher
 ```
 

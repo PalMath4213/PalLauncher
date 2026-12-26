@@ -17,11 +17,11 @@ Tutte le app e i giochi di [PalMath](https://github.com/PalMath4213) in un posto
 
 | Sistema | File | Come |
 |---|---|---|
-| Bazzite, Fedora e ogni Linux con Flatpak | `PalLauncher-1.0.0.flatpak` | `flatpak install --user PalLauncher-1.0.0.flatpak` |
-| Debian 12+, Ubuntu 24.04+, Mint 22+ | `pallauncher_1.0.0_amd64.deb` | `sudo apt install ./pallauncher_1.0.0_amd64.deb` |
-| Altri Linux | `PalLauncher-1.0.0-linux-x86_64.zip` | estrailo e avvia `./install.sh` |
-| Windows 10/11 (sperimentale) | `PalLauncher-1.0.0-setup.exe` | doppio clic |
-| Android 8+, 64 bit (sperimentale) | `PalLauncher-1.0.0.apk` | aprilo sul telefono e consenti l'installazione |
+| Bazzite, Fedora e ogni Linux con Flatpak | `PalLauncher-1.0.1.flatpak` | `flatpak install --user PalLauncher-1.0.1.flatpak` |
+| Debian 12+, Ubuntu 24.04+, Mint 22+ | `pallauncher_1.0.1_amd64.deb` | `sudo apt install ./pallauncher_1.0.1_amd64.deb` |
+| Altri Linux | `PalLauncher-1.0.1-linux-x86_64.zip` | estrailo e avvia `./install.sh` |
+| Windows 10/11 (sperimentale) | `PalLauncher-1.0.1-setup.exe` | doppio clic |
+| Android 8+, 64 bit (sperimentale) | `PalLauncher-1.0.1.apk` | aprilo sul telefono e consenti l'installazione |
 
 I file sono nella pagina [Releases](../../releases/latest). I due file `update` servono al launcher: non vanno
 scaricati a mano.
@@ -34,8 +34,8 @@ scaricati a mano.
 ### Dal terminale
 
 ```bash
-curl -fLO https://github.com/PalMath4213/PalLauncher/releases/download/v1.0.0/PalLauncher-1.0.0.flatpak
-flatpak install --user ./PalLauncher-1.0.0.flatpak
+curl -fLO https://github.com/PalMath4213/PalLauncher/releases/download/v1.0.1/PalLauncher-1.0.1.flatpak
+flatpak install --user ./PalLauncher-1.0.1.flatpak
 flatpak run org.pallauncher.PalLauncher
 ```
 
