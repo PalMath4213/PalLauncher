@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=PalLauncher
+Comment=The apps and games by PalMath, all in one place
+Comment[it]=Le app e i giochi di PalMath, tutti in un posto
+Exec=pallauncher
+Icon=org.pallauncher.PalLauncher
+Terminal=false
+Categories=Game;Utility;
+Keywords=launcher;games;store;palmix;
+Keywords[it]=launcher;giochi;negozio;palmix;
+StartupWMClass=org.pallauncher.PalLauncher

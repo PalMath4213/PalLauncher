@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="canale">Aggiornamenti delle app</string>
+    <string name="titolo">Versione nuova di %1$s</string>
+    <string name="testo">È uscita la %1$s. Tocca per aggiornare.</string>
+</resources>

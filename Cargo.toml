@@ -1,0 +1,48 @@
+[package]
+name = "pallauncher"
+version = "1.0.0"
+edition = "2021"
+license = "GPL-3.0-only"
+description = "Le app e i giochi di PalMath, tutti in un posto"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+
+# come release, ma si compila in fretta: per le prove
+[profile.prova]
+inherits = "release"
+opt-level = 1
+lto = false
+codegen-units = 16
+incremental = true
+
+[profile.prova.package."*"]
+opt-level = 3
+
+[dependencies]
+dirs = "6"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+flate2 = "1.1"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2"] }
+ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip"] }
+zip = { version = "6", default-features = false, features = ["deflate"] }
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+slint = { version = "1.19", default-features = false, features = ["backend-winit", "renderer-software", "accessibility"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+slint = { version = "1.19", default-features = false, features = ["backend-android-activity-06"] }
+
+[target."cfg(windows)".dependencies]
+winreg = "0.55"
+
+[build-dependencies]
+slint-build = "1.19"

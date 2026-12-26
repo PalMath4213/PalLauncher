@@ -1,0 +1,11 @@
+#[cfg(target_os = "android")]
+pub mod android;
+pub mod accesso;
+pub mod catalogo;
+pub mod dati;
+pub mod figure;
+pub mod me;
+pub mod nucleo;
+pub mod rete;
+pub mod sistema;
+pub mod ui;

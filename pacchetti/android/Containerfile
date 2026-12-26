@@ -1,0 +1,15 @@
+# Strumenti di Google per l'apk: costruendo questa immagine si accetta la licenza dell'SDK Android.
+FROM docker.io/library/rust:1-bookworm AS apk
+RUN apt-get update && apt-get install -y --no-install-recommends openjdk-17-jdk-headless unzip && rm -rf /var/lib/apt/lists/*
+ENV ANDROID_HOME=/sdk ANDROID_NDK_ROOT=/sdk/ndk/30.0.16248370
+RUN mkdir -p /sdk/cmdline-tools && curl -fsSL -o /tmp/t.zip https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip && unzip -q /tmp/t.zip -d /sdk/cmdline-tools && mv /sdk/cmdline-tools/cmdline-tools /sdk/cmdline-tools/latest && rm /tmp/t.zip
+RUN yes | /sdk/cmdline-tools/latest/bin/sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;30.0.16248370" > /dev/null
+RUN rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+
+# Solo per le prove
+FROM docker.io/library/debian:trixie AS emulatore
+RUN apt-get update && apt-get install -y --no-install-recommends openjdk-21-jre-headless ca-certificates libx11-6 libx11-xcb1 libxcb1 libxext6 libxi6 libxkbfile1 libgl1 libegl1 libpulse0 libnss3 libdbus-1-3 libasound2t64 libdrm2 libgbm1 libxcomposite1 libxcursor1 libxdamage1 libxtst6 libxcb-cursor0 procps && rm -rf /var/lib/apt/lists/*
+COPY --from=apk /sdk/cmdline-tools /sdk/cmdline-tools
+ENV ANDROID_HOME=/sdk PATH=/sdk/platform-tools:/sdk/emulator:/usr/bin:/bin
+RUN yes | /sdk/cmdline-tools/latest/bin/sdkmanager "platform-tools" "emulator" "system-images;android-34;default;x86_64" > /dev/null
+RUN echo no | /sdk/cmdline-tools/latest/bin/avdmanager create avd -n tel -k "system-images;android-34;default;x86_64" -d pixel_6

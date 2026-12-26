@@ -1,0 +1,172 @@
+// Colori ed elementi. Tutto è nero più un solo colore: ogni sfumatura nasce da `Tema.colore`.
+
+export global Tema {
+    in property <float> tinta: 218;
+    in property <bool> scritta-scura; // sul colore si legge meglio il nero
+    out property <color> colore: hsv(tinta, 0.86, 1);
+    out property <color> sopra: scritta-scura ? #000000 : #ffffff;
+    out property <color> fondo: #000000;
+    out property <color> lato: colore.mix(#000000, 7%);
+    out property <color> carta: colore.mix(#050505, 11%);
+    out property <color> carta-su: colore.mix(#050505, 20%);
+    out property <color> tenue: colore.mix(#050505, 24%);
+    out property <color> tenue-su: colore.mix(#050505, 36%);
+    out property <color> riga: colore.mix(#050505, 26%);
+    out property <color> chiaro: colore.mix(#ffffff, 62%); // scritte colorate: leggibili sul nero
+    out property <color> testo: #ffffff;
+    out property <color> spento: colore.mix(#b4b4b4, 14%);
+    out property <duration> svelto: 130ms;
+}
+
+export component Scritta inherits Text {
+    color: Tema.testo;
+    font-size: 14px;
+    vertical-alignment: center;
+}
+
+export component Bottone inherits Rectangle {
+    in property <string> testo;
+    in property <bool> pieno;
+    in property <bool> attivo: true;
+    in property <bool> scelto;
+    in property <length> corpo: 14px;
+    in property <length> spazio: 16px;
+    callback premuto;
+    height: 36px;
+    width: scritta.preferred-width + 2 * spazio;
+    border-radius: 9px;
+    opacity: attivo ? 1 : 0.55;
+    background: pieno || scelto ? (tocco.has-hover && attivo ? Tema.colore.mix(#ffffff, 86%) : Tema.colore) : (tocco.has-hover && attivo ? Tema.tenue-su : Tema.tenue);
+    animate background { duration: Tema.svelto; }
+    border-width: fuoco.has-focus ? 2px : 0px;
+    border-color: #ffffff;
+    accessible-role: button;
+    accessible-label: testo;
+    accessible-enabled: attivo;
+    accessible-action-default => { root.premuto(); }
+    fuoco := FocusScope {
+        enabled: root.attivo;
+        focus-on-click: false;
+        key-pressed(e) => {
+            if (e.text == Key.Return || e.text == " ") { root.premuto(); return accept; }
+            reject
+        }
+    }
+    tocco := TouchArea {
+        enabled: root.attivo;
+        mouse-cursor: pointer;
+        clicked => { root.premuto(); }
+    }
+    scritta := Scritta {
+        width: 100%;
+        height: 100%;
+        horizontal-alignment: center;
+        text: root.testo;
+        font-size: root.corpo;
+        font-weight: 600;
+        color: root.pieno || root.scelto ? Tema.sopra : Tema.testo;
+    }
+}
+
+export component Campo inherits Rectangle {
+    in property <string> suggerimento;
+    in-out property <string> testo <=> i.text;
+    callback scritto;
+    height: 36px;
+    border-radius: 9px;
+    background: Tema.carta;
+    border-width: i.has-focus ? 2px : 1px;
+    border-color: i.has-focus ? Tema.colore : Tema.riga;
+    if i.text == "": Scritta { x: 13px; height: 100%; text: root.suggerimento; color: Tema.spento; }
+    i := TextInput {
+        x: 13px;
+        width: parent.width - 26px;
+        height: 100%;
+        vertical-alignment: center;
+        single-line: true;
+        font-size: 14px;
+        color: Tema.testo;
+        selection-background-color: Tema.colore;
+        selection-foreground-color: Tema.sopra;
+        accessible-role: text-input;
+        accessible-label: root.suggerimento;
+        edited => { root.scritto(); }
+    }
+}
+
+export component Barra inherits Rectangle {
+    in property <float> parte; // meno di 0: non si sa
+    property <float> giro: mod(animation-tick() / 1.4s, 1);
+    height: 6px;
+    border-radius: 3px;
+    background: Tema.tenue;
+    clip: true;
+    if root.parte >= 0: Rectangle {
+        x: 0;
+        width: parent.width * min(1, root.parte);
+        border-radius: 3px;
+        background: Tema.colore;
+    }
+    if root.parte < 0: Rectangle {
+        x: (parent.width + self.width) * root.giro - self.width;
+        width: parent.width * 0.3;
+        border-radius: 3px;
+        background: Tema.colore;
+    }
+}
+
+export component Cursore inherits Rectangle {
+    in property <float> valore; // da 0 a 1
+    callback mosso(float);
+    callback lasciato;
+    height: 26px;
+    accessible-role: slider;
+    accessible-label: "Colore";
+    accessible-value: round(valore * 360);
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 360;
+    accessible-action-increment => { root.mosso(min(1, root.valore + 0.02)); root.lasciato(); }
+    accessible-action-decrement => { root.mosso(max(0, root.valore - 0.02)); root.lasciato(); }
+    Rectangle {
+        y: 7px;
+        height: 12px;
+        border-radius: 6px;
+        background: @linear-gradient(90deg, hsv(0, 0.86, 1) 0%, hsv(60, 0.86, 1) 16.7%, hsv(120, 0.86, 1) 33.3%, hsv(180, 0.86, 1) 50%, hsv(240, 0.86, 1) 66.7%, hsv(300, 0.86, 1) 83.3%, hsv(359.9, 0.86, 1) 100%);
+    }
+    Rectangle {
+        x: (parent.width - self.width) * root.valore;
+        width: 12px;
+        border-radius: 6px;
+        background: #ffffff;
+        border-width: 2px;
+        border-color: #000000;
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        moved => { if (self.pressed) { root.mosso(clamp((self.mouse-x - 6px) / (parent.width - 12px), 0, 1)); } }
+        pointer-event(e) => {
+            if (e.button == PointerEventButton.left && e.kind == PointerEventKind.down) { root.mosso(clamp((self.mouse-x - 6px) / (parent.width - 12px), 0, 1)); }
+            if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) { root.lasciato(); }
+        }
+    }
+}
+
+// Flickable con una barretta a destra
+export component Scorri inherits Rectangle {
+    in property <length> alto; // altezza del contenuto
+    in-out property <length> posizione <=> f.content-y;
+    clip: true;
+    f := Flickable {
+        content-width: self.width;
+        content-height: max(self.height, root.alto);
+        @children
+    }
+    if root.alto > root.height: Rectangle {
+        x: parent.width - 8px;
+        y: -f.content-y / root.alto * parent.height;
+        width: 4px;
+        height: max(30px, parent.height * (parent.height / root.alto));
+        border-radius: 2px;
+        background: Tema.tenue-su;
+    }
+}

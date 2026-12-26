@@ -1,0 +1,630 @@
+import "caratteri/NotoSans-Regular.ttf";
+import "caratteri/NotoSans-Bold.ttf";
+import { Tema, Scritta, Bottone, Barra, Cursore, Scorri, Campo } from "pezzi.slint";
+export { Tema }
+
+export enum Condizione { scaricabile, installata, da-aggiornare, al-lavoro, aperta, manca, web, sconosciuta }
+
+export struct App {
+    id: string,
+    nome: string,
+    breve: string,
+    gioco: bool,
+    logo: image,
+    logo-piccolo: image,
+    copertina: image,
+    condizione: Condizione,
+    etichetta: string, // sulla carta
+}
+
+export struct Pacco {
+    posto: int,
+    sistema: string,
+    forma: string,
+    peso: string,
+}
+
+export struct Dettaglio {
+    id: string,
+    nome: string,
+    descrizione: string,
+    info: string,
+    logo: image,
+    condizione: Condizione,
+    principale: string, // scritta del pulsante grande
+    seconda: string,    // «Apri» quando il principale è «Aggiorna»
+    togliere: bool,
+    lavoro: string,
+    parte: float,
+    annullabile: bool,
+    errore: string,
+    nota: string,
+}
+
+component Voce inherits Rectangle {
+    in property <string> testo;
+    in property <image> figura;
+    in property <bool> con-figura;
+    in property <bool> scelta;
+    in property <bool> pallino;
+    callback premuto;
+    height: 38px;
+    border-radius: 9px;
+    background: scelta ? Tema.tenue : tocco.has-hover ? Tema.carta : transparent;
+    accessible-role: button;
+    accessible-label: testo;
+    accessible-action-default => { root.premuto(); }
+    tocco := TouchArea { mouse-cursor: pointer; clicked => { root.premuto(); } }
+    if root.con-figura: Image {
+        x: 9px;
+        width: 24px;
+        height: 24px;
+        source: root.figura;
+        image-fit: fill;
+    }
+    Scritta {
+        x: root.con-figura ? 43px : 14px;
+        width: parent.width - self.x - 24px;
+        height: 100%;
+        text: root.testo;
+        overflow: elide;
+        font-weight: root.scelta ? 700 : 500;
+        color: root.scelta ? Tema.testo : root.con-figura ? Tema.testo : Tema.spento;
+    }
+    if root.pallino: Rectangle {
+        x: parent.width - 18px;
+        width: 8px;
+        height: 8px;
+        border-radius: 4px;
+        background: Tema.colore;
+    }
+}
+
+component Carta inherits Rectangle {
+    in property <App> app;
+    in property <length> foto; // altezza della copertina
+    callback premuto;
+    property <bool> fuori: app.condizione == Condizione.manca;
+    border-radius: 14px;
+    background: tocco.has-hover ? Tema.carta-su : Tema.carta;
+    border-width: fuoco.has-focus ? 2px : 0px;
+    border-color: #ffffff;
+    animate background { duration: Tema.svelto; }
+    accessible-role: button;
+    accessible-label: app.nome + ", " + app.etichetta;
+    accessible-action-default => { root.premuto(); }
+    fuoco := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => { if (e.text == Key.Return || e.text == " ") { root.premuto(); return accept; } reject }
+    }
+    tocco := TouchArea { mouse-cursor: pointer; clicked => { root.premuto(); } }
+    Image {
+        x: 8px;
+        y: 8px;
+        width: parent.width - 16px;
+        height: root.foto;
+        source: root.app.copertina;
+        image-fit: fill;
+        opacity: root.fuori ? 0.4 : 1;
+    }
+    Image {
+        x: 14px;
+        y: root.foto + 22px;
+        width: 44px;
+        height: 44px;
+        source: root.app.logo-piccolo;
+        image-fit: fill;
+        opacity: root.fuori ? 0.4 : 1;
+    }
+    Scritta {
+        x: 70px;
+        y: root.foto + 20px;
+        width: parent.width - 84px;
+        height: 22px;
+        text: root.app.nome;
+        font-size: 16px;
+        font-weight: 700;
+        overflow: elide;
+    }
+    Scritta {
+        x: 70px;
+        y: root.foto + 43px;
+        width: parent.width - 84px;
+        height: 38px;
+        vertical-alignment: top;
+        text: root.app.breve;
+        font-size: 13px;
+        color: Tema.spento;
+        wrap: word-wrap;
+        overflow: elide;
+    }
+    Scritta {
+        x: 14px;
+        y: root.foto + 90px;
+        width: parent.width - 28px;
+        height: 24px;
+        text: root.app.etichetta;
+        font-size: 13px;
+        font-weight: 600;
+        color: root.fuori || root.app.condizione == Condizione.sconosciuta ? Tema.spento : Tema.chiaro;
+        overflow: elide;
+    }
+}
+
+component Conferma inherits Rectangle {
+    in property <string> titolo;
+    in property <string> testo;
+    in property <string> si;
+    in property <string> altro;
+    property <bool> stretta: root.width < 480px;
+    callback scelto(int); // 0 niente, 1 sì, 2 altro
+    background: #000000c0;
+    TouchArea { clicked => { root.scelto(0); } }
+    fuoco := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Escape || e.text == Key.Back) { root.scelto(0); }
+            if (e.text == Key.Return) { root.scelto(1); }
+            accept
+        }
+    }
+    init => { fuoco.focus(); }
+    Rectangle {
+        width: min(440px, root.width - 32px);
+        height: dentro.preferred-height;
+        border-radius: 16px;
+        background: Tema.carta;
+        border-width: 1px;
+        border-color: Tema.riga;
+        TouchArea { }
+        dentro := VerticalLayout {
+            padding: 24px;
+            spacing: 14px;
+            Scritta { text: root.titolo; font-size: 19px; font-weight: 700; wrap: word-wrap; }
+            Scritta { text: root.testo; color: Tema.spento; wrap: word-wrap; }
+            HorizontalLayout {
+                spacing: 10px;
+                padding-top: 6px;
+                alignment: end;
+                if !root.stretta || root.altro == "": Bottone { testo: "Annulla"; premuto => { root.scelto(0); } }
+                if root.altro != "": Bottone { testo: root.altro; premuto => { root.scelto(2); } }
+                Bottone { testo: root.si; pieno: true; premuto => { root.scelto(1); } }
+            }
+        }
+    }
+}
+
+export component Finestra inherits Window {
+    title: "PalLauncher";
+    icon: @image-url("../pacchetti/icona.png");
+    preferred-width: 1240px;
+    preferred-height: 800px;
+    min-width: 360px;
+    min-height: 480px;
+    background: Tema.fondo;
+    default-font-size: 14px;
+    default-font-family: "Noto Sans";
+
+    // 0 negozio, 1 libreria, 2 aspetto, 3 app
+    in-out property <int> pagina;
+    property <int> da; // dove torna «Indietro»
+    in property <[App]> app; // già filtrate
+    in property <[App]> installate;
+    in property <Dettaglio> qui;
+    in property <[Pacco]> pacchi;
+    in property <image> schermata;
+    in property <[image]> anteprime;
+    in-out property <int> scelta; // screenshot mostrato
+    in-out property <int> filtro; // 0 tutto, 1 giochi, 2 app
+    in property <string> avviso;
+    in property <bool> android;
+    in property <bool> accesso-possibile;
+    in property <bool> dentro;
+    in property <string> accesso; // nome dell'account
+    in property <string> codice;
+    in property <string> codice-errore;
+    in property <string> pronto;
+    in property <string> pronto-frase;
+    in property <string> pronto-tasto;
+    in property <string> salvato;
+    in property <bool> cerco;
+    in property <string> versione;
+    in property <string> vuoto;
+
+    callback cambiato; // pagina, filtro o ricerca
+    callback mostra(string);
+    callback guarda(int);
+    callback fai(string, string); // cosa, app
+    callback salva(int);
+    callback tinta(float);
+    callback salva-tinta;
+    callback misura;
+
+    in-out property <string> cercato <=> ricerca.testo;
+    // telefono o finestra stretta: il menu va in basso
+    property <bool> stretto: root.width < 700px;
+    property <length> sopra: root.safe-area-insets.top;
+    property <length> sotto: root.stretto ? 58px + root.safe-area-insets.bottom + (root.pronto != "" ? 56px : 0px) : 0px;
+    property <length> menu: root.stretto ? 0px : 236px;
+    property <length> m: root.stretto ? 16px : 32px;
+    property <length> largo: root.width - root.menu;
+    property <length> pieno: root.largo - 2 * root.m;
+    property <int> colonne: max(1, floor((root.pieno + 18px) / 318px));
+    property <length> carta-l: root.stretto ? (root.pieno - (root.colonne - 1) * 18px) / root.colonne : 300px;
+    out property <length> copertina-l: root.carta-l - 16px;
+    out property <length> copertina-a: round(root.copertina-l / 1px * 0.5634) * 1px;
+    out property <length> foto-l: root.stretto ? root.pieno : max(300px, min(root.pieno - 154px, 980px, (root.height - 380px) / 0.5625));
+    out property <length> foto-a: round(root.foto-l / 1px * 0.5625) * 1px;
+    changed copertina-l => { root.misura(); }
+    changed foto-l => { root.misura(); }
+    property <int> chiede; // 1 disinstallare, 2 aggiornare prima di aprire
+
+    public function apri(id: string) {
+        if (root.pagina != 3) { root.da = root.pagina; }
+        root.scelta = 0;
+        root.mostra(id);
+        root.pagina = 3;
+        scorri-app.posizione = 0;
+        tasti.focus();
+    }
+    public function chiedi(cosa: int) { root.chiede = cosa; }
+    function vai(p: int) { root.pagina = p; elenco.posizione = 0; root.cambiato(); tasti.focus(); }
+
+    tasti := FocusScope {
+        init => { self.focus(); }
+        key-pressed(e) => {
+            if ((e.text == Key.Escape || e.text == Key.Back) && root.pagina == 3) { root.vai(root.da); return accept; }
+            if (e.text == Key.Back && root.pagina != 0) { root.vai(0); return accept; }
+            reject
+        }
+    }
+
+    // --- in basso, sul telefono ---
+    if root.stretto: Rectangle {
+        x: 0;
+        y: parent.height - root.sotto;
+        height: root.sotto;
+        background: Tema.lato;
+        if root.pronto != "": Rectangle {
+            y: 0;
+            height: 56px;
+            background: Tema.tenue;
+            Scritta { x: 16px; width: parent.width - 130px; height: 100%; font-size: 13px; wrap: word-wrap; text: root.pronto-frase; }
+            Bottone { x: parent.width - self.width - 12px; testo: root.pronto-tasto; pieno: true; premuto => { root.fai("riparti", ""); } }
+        }
+        for t[i] in ["Negozio", "Libreria", "Impostazioni"]: Rectangle {
+            property <bool> questa: root.pagina == i || (root.pagina == 3 && root.da == i);
+            x: i * parent.width / 3;
+            y: root.pronto != "" ? 56px : 0px;
+            width: parent.width / 3;
+            height: 58px;
+            accessible-role: tab;
+            accessible-label: t;
+            accessible-action-default => { root.vai(i); }
+            TouchArea { clicked => { root.vai(i); } }
+            Rectangle { y: 0; width: 44px; height: 3px; border-radius: 1.5px; background: parent.questa ? Tema.colore : transparent; }
+            Scritta { width: 100%; height: 100%; horizontal-alignment: center; text: t; font-weight: parent.questa ? 700 : 500; color: parent.questa ? Tema.testo : Tema.spento; }
+        }
+    }
+
+    // --- a sinistra ---
+    if !root.stretto: Rectangle {
+        x: 0;
+        width: 236px;
+        background: Tema.lato;
+        VerticalLayout {
+            padding: 14px;
+            spacing: 4px;
+            HorizontalLayout {
+                height: 50px;
+                padding-left: 8px;
+                padding-bottom: 12px;
+                spacing: 11px;
+                Rectangle {
+                    width: 30px;
+                    Rectangle {
+                        width: 30px;
+                        height: 30px;
+                        border-radius: 8px;
+                        background: Tema.colore;
+                        Path {
+                            width: 14px;
+                            height: 16px;
+                            x: 9px;
+                            viewbox-width: 14;
+                            viewbox-height: 16;
+                            commands: "M 1 1 L 13 8 L 1 15 Z";
+                            fill: Tema.sopra;
+                        }
+                    }
+                }
+                Scritta { text: "PalLauncher"; font-size: 18px; font-weight: 800; }
+            }
+            Voce { testo: "Negozio"; scelta: root.pagina == 0; premuto => { root.vai(0); } }
+            Voce { testo: "Libreria"; scelta: root.pagina == 1; premuto => { root.vai(1); } }
+            Voce { testo: "Impostazioni"; scelta: root.pagina == 2; premuto => { root.vai(2); } }
+            Rectangle { height: 14px; }
+            if root.installate.length > 0: Scritta { height: 26px; text: "  Installate"; font-size: 12px; color: Tema.spento; }
+            for a in root.installate: Voce {
+                testo: a.nome;
+                con-figura: true;
+                figura: a.logo-piccolo;
+                scelta: root.pagina == 3 && root.qui.id == a.id;
+                pallino: a.condizione == Condizione.da-aggiornare;
+                premuto => { root.apri(a.id); }
+            }
+            Rectangle { vertical-stretch: 1; }
+            if root.pronto != "": Rectangle {
+                height: 92px;
+                border-radius: 12px;
+                background: Tema.tenue;
+                Scritta { x: 12px; y: 8px; width: parent.width - 24px; height: 38px; wrap: word-wrap; font-size: 13px; text: root.pronto-frase; }
+                Bottone { x: 12px; y: 50px; height: 32px; testo: root.pronto-tasto; pieno: true; premuto => { root.fai("riparti", ""); } }
+            }
+            Scritta { height: 24px; text: "  Versione " + root.versione; font-size: 12px; color: Tema.spento; }
+        }
+    }
+
+    // --- a destra ---
+    Rectangle {
+        x: root.menu;
+        y: root.sopra;
+        width: root.largo;
+        height: root.height - root.sopra - root.sotto;
+        clip: true;
+
+        // negozio e libreria
+        Rectangle {
+            visible: root.pagina < 2;
+            Scritta { x: root.m; y: root.stretto ? 14px : 24px; height: 40px; text: root.pagina == 1 ? "Libreria" : "Negozio"; font-size: 28px; font-weight: 800; }
+            if root.avviso != "" && root.stretto: Scritta { x: root.m; y: 150px; width: root.pieno; height: 42px; wrap: word-wrap; text: root.avviso; color: Tema.spento; font-size: 13px; }
+            ricerca := Campo {
+                x: root.stretto ? root.m : parent.width - self.width - root.m - aggiorna.width - 10px;
+                y: root.stretto ? 64px : 26px;
+                width: root.stretto ? root.pieno : 230px;
+                suggerimento: "Cerca per nome";
+                scritto => { elenco.posizione = 0; root.cambiato(); }
+            }
+            aggiorna := Bottone {
+                x: parent.width - self.width - root.m;
+                y: root.stretto ? 16px : 26px;
+                testo: root.cerco ? "Cerco…" : "Cerca novità";
+                attivo: !root.cerco;
+                premuto => { root.fai("cerca", ""); }
+            }
+            HorizontalLayout {
+                x: root.m;
+                y: root.stretto ? 110px : 78px;
+                height: 34px;
+                spacing: 8px;
+                alignment: start;
+                for t[i] in ["Tutto", "Giochi", "App"]: Bottone {
+                    height: 34px;
+                    testo: t;
+                    scelto: root.filtro == i;
+                    premuto => { root.filtro = i; elenco.posizione = 0; root.cambiato(); }
+                }
+                if root.avviso != "" && !root.stretto: Scritta { width: root.pieno - 235px; wrap: word-wrap; text: root.avviso; color: Tema.spento; font-size: 13px; }
+            }
+            elenco := Scorri {
+                property <length> passo: root.copertina-a + 144px;
+                y: root.stretto ? (root.avviso != "" ? 196px : 154px) : 124px;
+                height: parent.height - self.y;
+                alto: ceil(root.app.length / root.colonne) * self.passo + 20px;
+                for a[i] in root.app: Carta {
+                    x: root.m + mod(i, root.colonne) * (root.carta-l + 18px);
+                    y: 6px + floor(i / root.colonne) * elenco.passo;
+                    width: root.carta-l;
+                    height: root.copertina-a + 126px;
+                    foto: root.copertina-a;
+                    app: a;
+                    premuto => { root.apri(a.id); }
+                }
+            }
+            if root.app.length == 0: Scritta {
+                y: 124px;
+                height: 200px;
+                width: 100%;
+                horizontal-alignment: center;
+                text: root.vuoto;
+                color: Tema.spento;
+                font-size: 15px;
+            }
+        }
+
+        // impostazioni
+        if root.pagina == 2: Scorri {
+            alto: imposta.fine;
+            imposta := Rectangle {
+            x: 0;
+            y: 0;
+            height: self.fine;
+            property <length> conto: 212px + self.righe * 98px;
+            out property <length> fine: self.conto + (root.accesso-possibile ? 190px : 0px);
+            property <int> righe: ceil(10 / self.file);
+            property <int> file: root.stretto ? 3 : 5;
+            property <length> tasto-l: root.stretto ? (root.pieno - (self.file - 1) * 12px) / self.file : 104px;
+            aspetto-t := Scritta { x: root.m; y: root.stretto ? 14px : 24px; height: 40px; text: "Impostazioni"; font-size: 28px; font-weight: 800; }
+            Scritta { x: root.m; y: aspetto-t.y + 46px; width: root.pieno; height: 40px; vertical-alignment: top; wrap: word-wrap; text: "Il launcher è nero più un colore. Sceglilo qui: cambia subito."; color: Tema.spento; }
+            for t[i] in [
+                { nome: "Blu", h: 218 }, { nome: "Ghiaccio", h: 190 }, { nome: "Verde", h: 145 }, { nome: "Lime", h: 80 }, { nome: "Oro", h: 45 },
+                { nome: "Arancio", h: 24 }, { nome: "Rosso", h: 355 }, { nome: "Rosa", h: 325 }, { nome: "Viola", h: 272 }, { nome: "Indaco", h: 245 },
+            ]: Rectangle {
+                property <bool> questo: abs(Tema.tinta - t.h) < 1;
+                x: root.m + mod(i, parent.file) * (parent.tasto-l + 12px);
+                y: 116px + floor(i / parent.file) * 98px;
+                width: parent.tasto-l;
+                height: 86px;
+                border-radius: 12px;
+                background: tasto.has-hover ? Tema.carta-su : Tema.carta;
+                border-width: self.questo ? 2px : 0px;
+                border-color: #ffffff;
+                accessible-role: button;
+                accessible-label: t.nome;
+                accessible-action-default => { root.tinta(t.h); root.salva-tinta(); }
+                tasto := TouchArea { mouse-cursor: pointer; clicked => { root.tinta(t.h); root.salva-tinta(); } }
+                Rectangle { y: 14px; width: 34px; height: 34px; border-radius: 17px; background: hsv(t.h, 0.86, 1); }
+                Scritta { y: 55px; height: 22px; width: 100%; horizontal-alignment: center; text: t.nome; font-size: 13px; }
+            }
+            Scritta { x: root.m; y: 130px + parent.righe * 98px; height: 24px; text: "Oppure un colore tuo"; font-weight: 600; }
+            Cursore {
+                x: root.m;
+                y: 162px + parent.righe * 98px;
+                width: min(568px, root.pieno);
+                valore: Tema.tinta / 360;
+                mosso(v) => { root.tinta(v * 360); }
+                lasciato => { root.salva-tinta(); }
+            }
+            if root.accesso-possibile: Rectangle {
+                x: root.m;
+                y: parent.conto;
+                width: min(568px, root.pieno);
+                height: 170px;
+                Scritta { x: 0; y: 0; height: 24px; text: "Account GitHub"; font-weight: 600; }
+                Scritta {
+                    x: 0;
+                    y: 28px;
+                    width: parent.width;
+                    height: 40px;
+                    vertical-alignment: top;
+                    wrap: word-wrap;
+                    font-size: 13px;
+                    color: root.codice-errore != "" ? #ff8f8f : Tema.spento;
+                    text: root.codice-errore != "" ? root.codice-errore
+                        : root.codice != "" ? "Scrivi questo codice nella pagina di GitHub, poi torna qui."
+                        : root.dentro ? "Collegato" + (root.accesso != "" ? " come " + root.accesso : "") + ": hai 5.000 richieste all'ora."
+                        : "Facoltativo: senza account GitHub concede 60 richieste all'ora per ogni rete, con l'account 5.000.";
+                }
+                if root.codice != "": Rectangle {
+                    x: 0;
+                    y: 74px;
+                    width: 190px;
+                    height: 46px;
+                    border-radius: 10px;
+                    background: Tema.carta;
+                    scritto := TextInput { width: 100%; height: 100%; read-only: true; horizontal-alignment: center; vertical-alignment: center; font-size: 22px; font-weight: 700; color: Tema.testo; text: root.codice; }
+                    Bottone { x: 0; y: 56px; testo: "Copia e apri GitHub"; pieno: true; attivo: root.codice != "…"; premuto => { scritto.select-all(); scritto.copy(); scritto.clear-selection(); root.fai("apri-github", ""); } }
+                    Bottone { x: 200px; y: 5px; testo: "Annulla"; premuto => { root.fai("entra-annulla", ""); } }
+                }
+                if root.codice == "": Bottone { x: 0; y: 78px; testo: root.dentro ? "Esci" : "Accedi con GitHub"; pieno: !root.dentro; premuto => { root.fai(root.dentro ? "esci" : "entra", ""); } }
+            }
+            }
+        }
+
+        // un'app
+        scorri-app := Scorri {
+            visible: root.pagina == 3;
+            alto: scheda.preferred-height;
+            scheda := VerticalLayout {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                padding: root.m;
+                padding-top: root.stretto ? 14px : 22px;
+                spacing: 18px;
+                alignment: start;
+                HorizontalLayout {
+                    alignment: start;
+                    Bottone { testo: "‹  Indietro"; premuto => { root.vai(root.da); } }
+                }
+                Rectangle {
+                    property <length> logo: root.stretto ? 72px : 96px;
+                    property <length> testo-l: parent.width - self.logo - 22px - (root.stretto ? 0px : azioni.width + 16px);
+                    height: root.stretto ? 134px : 96px;
+                    Image { x: 0; y: 0; width: parent.logo; height: parent.logo; source: root.qui.logo; image-fit: fill; }
+                    Scritta { x: parent.logo + 22px; y: root.stretto ? 4px : 14px; width: parent.testo-l; height: 38px; text: root.qui.nome; font-size: root.stretto ? 23px : 28px; font-weight: 800; overflow: elide; }
+                    Scritta { x: parent.logo + 22px; y: root.stretto ? 40px : 54px; width: parent.testo-l; height: root.stretto ? 36px : 24px; vertical-alignment: top; wrap: root.stretto ? word-wrap : no-wrap; font-size: root.stretto ? 13px : 14px; text: root.qui.info; color: Tema.spento; overflow: elide; }
+                    azioni := HorizontalLayout {
+                        x: root.stretto ? 0px : parent.width - self.width;
+                        y: root.stretto ? 88px : 25px;
+                        width: self.preferred-width;
+                        height: 46px;
+                        spacing: 10px;
+                        if root.qui.lavoro == "" && root.qui.togliere: Bottone { height: 46px; testo: "Disinstalla"; premuto => { root.chiede = 1; } }
+                        if root.qui.lavoro == "" && root.qui.seconda != "": Bottone { height: 46px; testo: root.qui.seconda; premuto => { root.chiede = 2; } }
+                        if root.qui.lavoro == "" && root.qui.principale != "": Bottone {
+                            height: 46px;
+                            corpo: 16px;
+                            spazio: root.stretto ? 20px : 26px;
+                            pieno: true;
+                            testo: root.qui.principale;
+                            attivo: root.qui.condizione != Condizione.aperta;
+                            premuto => { root.fai("principale", root.qui.id); }
+                        }
+                        if root.qui.lavoro != "": Rectangle {
+                            width: 230px;
+                            Scritta { x: 0; y: 6px; height: 20px; text: root.qui.lavoro; font-weight: 600; }
+                            Barra { x: 0; y: 32px; width: 100%; parte: root.qui.parte; }
+                        }
+                        if root.qui.lavoro != "" && root.qui.annullabile: Bottone { height: 46px; testo: "Annulla"; premuto => { root.fai("annulla", root.qui.id); } }
+                    }
+                }
+                if root.qui.errore != "" || root.qui.nota != "" || root.salvato != "": Rectangle {
+                    background: Tema.carta;
+                    border-radius: 12px;
+                    VerticalLayout {
+                        padding: 14px;
+                        spacing: 6px;
+                        if root.qui.errore != "": Scritta { text: root.qui.errore; wrap: word-wrap; font-weight: 600; }
+                        if root.qui.nota != "": Scritta { text: root.qui.nota; wrap: word-wrap; }
+                        if root.salvato != "": Scritta { text: "Salvato in " + root.salvato; wrap: word-wrap; }
+                    }
+                }
+                if root.anteprime.length > 0: Rectangle {
+                    property <length> mini-l: root.stretto ? (root.foto-l - 24px) / 4 : 142px;
+                    property <length> mini-a: root.stretto ? self.mini-l * 0.58 : 82px;
+                    height: root.foto-a + (root.stretto && root.anteprime.length > 1 ? 10px + self.mini-a : 0px);
+                    Rectangle { x: 0; y: 0; width: root.foto-l; height: root.foto-a; border-radius: 14px; background: Tema.carta; }
+                    Image { x: 0; y: 0; width: root.foto-l; height: root.foto-a; source: root.schermata; image-fit: fill; }
+                    for f[i] in root.anteprime: Rectangle {
+                        visible: root.anteprime.length > 1;
+                        x: root.stretto ? i * (parent.mini-l + 8px) : root.foto-l + 12px;
+                        y: root.stretto ? root.foto-a + 10px : i * 90px;
+                        width: parent.mini-l;
+                        height: parent.mini-a;
+                        border-radius: 10px;
+                        background: Tema.carta;
+                        border-width: root.scelta == i ? 2px : 0px;
+                        border-color: Tema.colore;
+                        accessible-role: button;
+                        accessible-label: "Immagine " + (i + 1);
+                        accessible-action-default => { root.scelta = i; root.guarda(i); }
+                        Image { x: 3px; y: 3px; width: parent.width - 6px; height: parent.height - 6px; source: f; image-fit: fill; }
+                        TouchArea { mouse-cursor: pointer; clicked => { root.scelta = i; root.guarda(i); } }
+                    }
+                }
+                HorizontalLayout {
+                    alignment: start;
+                    Scritta { width: min(root.pieno, 760px); text: root.qui.descrizione; font-size: 15px; wrap: word-wrap; }
+                }
+                if root.pacchi.length > 0: Scritta { text: "Scarica il file per un altro dispositivo"; wrap: word-wrap; font-size: 17px; font-weight: 700; }
+                for p in root.pacchi: Rectangle {
+                    height: root.stretto ? 62px : 54px;
+                    Rectangle { x: 0; width: min(root.pieno, 760px); border-radius: 12px; background: Tema.carta;
+                        Scritta { x: 16px; y: root.stretto ? 8px : 0px; width: 90px; height: root.stretto ? 22px : parent.height; text: p.sistema; font-weight: 700; }
+                        Scritta { x: root.stretto ? 16px : 110px; y: root.stretto ? 31px : 0px; width: parent.width - (root.stretto ? 110px : 330px); height: root.stretto ? 22px : parent.height; font-size: root.stretto ? 13px : 14px; text: root.stretto ? p.peso + "  ·  " + p.forma : p.forma; color: Tema.spento; overflow: elide; }
+                        if !root.stretto: Scritta { x: parent.width - 210px; width: 80px; height: 100%; horizontal-alignment: right; text: p.peso; color: Tema.spento; }
+                        Bottone { x: parent.width - self.width - 10px; height: 34px; testo: "Salva"; attivo: root.qui.lavoro == ""; premuto => { root.salva(p.posto); } }
+                    }
+                }
+            }
+        }
+    }
+
+    if root.chiede == 1: Conferma {
+        titolo: "Disinstallo " + root.qui.nome + "?";
+        testo: root.android ? "Android cancella anche le impostazioni e i dati dell'app." : "Le impostazioni e i dati salvati dall'app restano.";
+        si: "Disinstalla";
+        scelto(n) => { root.chiede = 0; if (n == 1) { root.fai("disinstalla", root.qui.id); } }
+    }
+    if root.chiede == 2: Conferma {
+        titolo: "C'è una versione nuova di " + root.qui.nome;
+        testo: "Puoi aggiornarla adesso, ci vuole poco, oppure aprire quella che hai già.";
+        si: "Aggiorna e apri";
+        altro: "Apri così";
+        scelto(n) => {
+            root.chiede = 0;
+            if (n == 1) { root.fai("aggiorna-apri", root.qui.id); }
+            if (n == 2) { root.fai("apri", root.qui.id); }
+        }
+    }
+}
